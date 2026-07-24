@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="gRG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#c9956c"/>
+      <stop offset="50%"  stop-color="#d4af78"/>
+      <stop offset="100%" stop-color="#e8c4a0"/>
+    </linearGradient>
+    <linearGradient id="gDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#1a1510"/>
+      <stop offset="100%" stop-color="#2a1f14"/>
+    </linearGradient>
+    <linearGradient id="gNude" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#f0d5c0"/>
+      <stop offset="100%" stop-color="#e8c4a0"/>
+    </linearGradient>
+    <filter id="blur3"><feGaussianBlur stdDeviation="3"/></filter>
+    
+  </defs>
+  
+  <rect width="1200" height="630" fill="url(#gDark)"/>
+  <ellipse cx="900" cy="220" rx="380" ry="280" fill="#c9956c" opacity="0.08" filter="url(#blur3)"/>
+  <circle cx="200"  cy="500" r="220" fill="none" stroke="rgba(212,175,120,0.1)" stroke-width="1.5"/>
+  <!-- Gold bar top -->
+  <rect x="0" y="0" width="1200" height="3" fill="url(#gRG)" opacity="0.6"/>
+  <rect x="0" y="627" width="1200" height="3" fill="url(#gRG)" opacity="0.6"/>
+  <!-- Logo circle -->
+  <circle cx="600" cy="210" r="70" fill="url(#gRG)" opacity="0.9"/>
+  <text x="600" y="228" text-anchor="middle" font-size="40" fill="#0f0c09" font-family="Georgia,serif" font-weight="bold">VT</text>
+  <!-- Title -->
+  <text x="600" y="330" text-anchor="middle" font-size="52" fill="rgba(250,246,241,0.95)" font-family="Georgia,serif">Velvet Touch</text>
+  <text x="600" y="378" text-anchor="middle" font-size="24" fill="rgba(212,175,120,0.85)" font-family="Georgia,serif" font-style="italic">By Thalir</text>
+  <!-- Subtitle -->
+  <line x1="340" y1="415" x2="860" y2="415" stroke="rgba(212,175,120,0.3)" stroke-width="0.8"/>
+  <text x="600" y="448" text-anchor="middle" font-size="14" fill="rgba(250,246,241,0.45)" font-family="sans-serif" letter-spacing="5">PROFESSIONAL FREELANCE MAKEUP ARTIST</text>
+  <!-- Services strip -->
+  <text x="600" y="520" text-anchor="middle" font-size="12" fill="rgba(212,175,120,0.5)" font-family="sans-serif" letter-spacing="3">BRIDAL  ·  HD MAKEUP  ·  PARTY  ·  HAIR STYLING  ·  SAREE DRAPING</text>
+
+</svg>

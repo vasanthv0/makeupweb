@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /assets/icons/
+Sitemap: https://velvettouchbythalir.com/sitemap.xml

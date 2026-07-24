@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300">
+  <defs>
+    <linearGradient id="gRG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#c9956c"/>
+      <stop offset="50%"  stop-color="#d4af78"/>
+      <stop offset="100%" stop-color="#e8c4a0"/>
+    </linearGradient>
+    <linearGradient id="gDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#1a1510"/>
+      <stop offset="100%" stop-color="#2a1f14"/>
+    </linearGradient>
+    <linearGradient id="gNude" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#f0d5c0"/>
+      <stop offset="100%" stop-color="#e8c4a0"/>
+    </linearGradient>
+    <filter id="blur3"><feGaussianBlur stdDeviation="3"/></filter>
+    
+  </defs>
+  
+  <rect width="800" height="300" fill="#f0ebe3" rx="14"/>
+  <!-- Fake map grid -->
+  <g stroke="#d4c4b0" stroke-width="0.6" opacity="0.6">
+    <line x1="0"   y1="60"  x2="800" y2="60"/>
+    <line x1="0"   y1="120" x2="800" y2="120"/>
+    <line x1="0"   y1="180" x2="800" y2="180"/>
+    <line x1="0"   y1="240" x2="800" y2="240"/>
+    <line x1="100" y1="0"   x2="100" y2="300"/>
+    <line x1="200" y1="0"   x2="200" y2="300"/>
+    <line x1="300" y1="0"   x2="300" y2="300"/>
+    <line x1="400" y1="0"   x2="400" y2="300"/>
+    <line x1="500" y1="0"   x2="500" y2="300"/>
+    <line x1="600" y1="0"   x2="600" y2="300"/>
+    <line x1="700" y1="0"   x2="700" y2="300"/>
+  </g>
+  <!-- Fake road lines -->
+  <path d="M0 150 Q200 120 400 150 Q600 180 800 140" stroke="#c8bfb2" stroke-width="8" fill="none"/>
+  <path d="M250 0 Q270 80 250 150 Q230 220 260 300" stroke="#c8bfb2" stroke-width="6" fill="none"/>
+  <!-- Location pin -->
+  <circle cx="400" cy="150" r="32" fill="rgba(201,149,108,0.2)" stroke="none"/>
+  <circle cx="400" cy="150" r="20" fill="rgba(201,149,108,0.4)" stroke="none"/>
+  <path d="M400 118 C385 118 374 129 374 144 C374 165 400 185 400 185 C400 185 426 165 426 144 C426 129 415 118 400 118Z" fill="#c9956c"/>
+  <circle cx="400" cy="144" r="7" fill="white"/>
+  <!-- Label -->
+  <rect x="280" y="200" width="240" height="56" rx="6" fill="white" opacity="0.85"/>
+  <text x="400" y="223" text-anchor="middle" font-size="11" fill="#c9956c" font-family="sans-serif" letter-spacing="3">LOCATION</text>
+  <text x="400" y="244" text-anchor="middle" font-size="11" fill="#7a6a58" font-family="sans-serif">Embed Google Maps here</text>
+
+</svg>
