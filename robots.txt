@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /assets/icons/
-Sitemap: https://velvettouchbythalir.com/sitemap.xml
+
+# Replace YOUR-DOMAIN.com with the real website address (see README.md)
+Sitemap: https://YOUR-DOMAIN.com/sitemap.xml

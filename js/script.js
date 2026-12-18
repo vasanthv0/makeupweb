@@ -1,203 +1,188 @@
 /* ═══════════════════════════════════════════════════════════════
-   VELVET TOUCH BY THALIR — script.js
+   THALIR SHADES BEAUTY PARLOUR — script.js
    Vanilla JavaScript | No dependencies
    ═══════════════════════════════════════════════════════════════ */
 
 'use strict';
 
+/* ─── Settings you may want to change ───────────────────────── */
+const WHATSAPP_NUMBER = '918015480224';          // country code + number, no "+" or spaces
+const BRAND_NAME      = 'Thalir Shades';
+
 /* ─── Utility: query helpers ────────────────────────────────── */
 const $  = (sel, ctx = document) => ctx.querySelector(sel);
 const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 
 /* ═══════════════════════════════════════════════════════════════
-   1. PRELOADER
+   1. PRELOADER  (with a safety timer so nobody is ever stuck on it)
    ═══════════════════════════════════════════════════════════════ */
 (function initPreloader() {
   const preloader = $('#preloader');
   if (!preloader) return;
 
+  let done = false;
   const hide = () => {
+    if (done) return;
+    done = true;
     preloader.classList.add('hidden');
     document.body.style.overflow = '';
   };
 
-  // Block scroll while loading
   document.body.style.overflow = 'hidden';
 
   if (document.readyState === 'complete') {
-    setTimeout(hide, 600);
+    setTimeout(hide, 400);
   } else {
-    window.addEventListener('load', () => setTimeout(hide, 600));
+    window.addEventListener('load', () => setTimeout(hide, 400));
   }
+
+  // If something is slow (weak mobile data, blocked font…), open the site anyway after 3 s
+  setTimeout(hide, 3000);
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   2. HERO PARTICLE SYSTEM
+   2. HERO PARTICLES  (fewer on phones, none if animations are off)
    ═══════════════════════════════════════════════════════════════ */
 (function initParticles() {
   const container = $('#particles');
-  if (!container) return;
+  if (!container || prefersReducedMotion) return;
 
-  const NUM_PARTICLES = 22;
+  const count = window.innerWidth < 600 ? 10 : 22;
 
-  for (let i = 0; i < NUM_PARTICLES; i++) {
-    createParticle(container, true);
-  }
-
-  function createParticle(parent, initialDelay) {
-    const p   = document.createElement('div');
-    const size = Math.random() * 4 + 2;          // 2–6 px
-    const x    = Math.random() * 100;            // % across width
-    const dur  = Math.random() * 18 + 10;        // 10–28 s
-    const del  = initialDelay
-      ? Math.random() * dur * -1                 // stagger on load
-      : 0;
+  for (let i = 0; i < count; i++) {
+    const p    = document.createElement('div');
+    const size = Math.random() * 4 + 2;           // 2–6 px
+    const dur  = Math.random() * 18 + 10;         // 10–28 s
 
     p.classList.add('particle');
     Object.assign(p.style, {
-      width:           `${size}px`,
-      height:          `${size}px`,
-      left:            `${x}%`,
-      animationDuration:  `${dur}s`,
-      animationDelay:     `${del}s`,
+      width:             `${size}px`,
+      height:            `${size}px`,
+      left:              `${Math.random() * 100}%`,
+      animationDuration: `${dur}s`,
+      animationDelay:    `${-Math.random() * dur}s`,
     });
-
-    parent.appendChild(p);
-
-    // Recycle particle when animation ends
+    // pick a new spot each time a particle restarts
     p.addEventListener('animationiteration', () => {
       p.style.left = `${Math.random() * 100}%`;
     });
+    container.appendChild(p);
   }
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   3. STICKY NAVBAR & ACTIVE SECTION HIGHLIGHT
+   3. STICKY NAVBAR, ACTIVE LINK, BACK-TO-TOP, HERO PAUSE
    ═══════════════════════════════════════════════════════════════ */
 (function initNavbar() {
   const navbar   = $('#navbar');
   const navLinks = $$('.nav-link');
-  const sections = $$('section[id]');
-
+  const sections = $$('main section[id]');
+  const backBtn  = $('#backToTop');
   if (!navbar) return;
 
-  // Scroll-triggered sticky class
   const onScroll = () => {
-    const scrolled = window.scrollY > 60;
-    navbar.classList.toggle('scrolled', scrolled);
+    const y = window.scrollY;
+    navbar.classList.toggle('scrolled', y > 60);
 
-    // Active nav link based on scroll position
-    let current = '';
+    // Which section are we in?
+    let current = sections.length ? sections[0].id : '';
     sections.forEach(sec => {
-      const top = sec.offsetTop - 120;
-      if (window.scrollY >= top) current = sec.id;
+      if (y >= sec.offsetTop - 140) current = sec.id;
     });
+    // At the very bottom the short last section can never reach the top, so force it
+    if (window.innerHeight + y >= document.documentElement.scrollHeight - 4 && sections.length) {
+      current = sections[sections.length - 1].id;
+    }
 
     navLinks.forEach(link => {
-      link.classList.toggle('active', link.dataset.section === current);
+      const active = link.dataset.section === current;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'true');
+      else        link.removeAttribute('aria-current');
     });
 
-    // Back-to-top visibility
-    const btn = $('#backToTop');
-    if (btn) btn.classList.toggle('show', window.scrollY > 400);
+    if (backBtn) backBtn.classList.toggle('show', y > 500);
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll(); // run once on load
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    });
+  }
+
+  // Pause the decorative hero animations when the hero is off-screen (saves phone battery)
+  const hero = $('.hero');
+  if (hero && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      hero.classList.toggle('offscreen', !entry.isIntersecting);
+    }).observe(hero);
+  }
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   4. HAMBURGER / MOBILE MENU
+   4. MOBILE MENU
    ═══════════════════════════════════════════════════════════════ */
 (function initMobileMenu() {
+  const navbar     = $('#navbar');
   const hamburger  = $('#hamburger');
   const mobileMenu = $('#mobileMenu');
-  const mobLinks   = $$('.mob-link');
+  if (!navbar || !hamburger || !mobileMenu) return;
 
-  if (!hamburger || !mobileMenu) return;
-
-  const toggle = (forceClose = false) => {
-    const isOpen = !forceClose && !mobileMenu.classList.contains('open');
-    hamburger.classList.toggle('open', isOpen);
-    mobileMenu.classList.toggle('open', isOpen);
-    hamburger.setAttribute('aria-expanded', String(isOpen));
+  const setOpen = (open) => {
+    hamburger.classList.toggle('open', open);
+    mobileMenu.classList.toggle('open', open);
+    navbar.classList.toggle('menu-open', open);
+    hamburger.setAttribute('aria-expanded', String(open));
+    hamburger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   };
 
-  hamburger.addEventListener('click', () => toggle());
+  hamburger.addEventListener('click', () => setOpen(!mobileMenu.classList.contains('open')));
 
-  // Close on link click
-  mobLinks.forEach(link => link.addEventListener('click', () => toggle(true)));
+  // Close after choosing a link
+  $$('.mob-link').forEach(link => link.addEventListener('click', () => setOpen(false)));
 
-  // Close on outside click
+  // Close when tapping anywhere outside the header
   document.addEventListener('click', e => {
-    if (!mobileMenu.contains(e.target) && !hamburger.contains(e.target)) {
-      toggle(true);
+    if (!navbar.contains(e.target)) setOpen(false);
+  });
+
+  // Close with the Escape key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && mobileMenu.classList.contains('open')) {
+      setOpen(false);
+      hamburger.focus();
     }
+  });
+
+  // Close if the phone is rotated / window widened into the desktop layout
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 820) setOpen(false);
   });
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   5. TYPING TEXT ANIMATION (HERO)
-   ═══════════════════════════════════════════════════════════════ */
-(function initTyping() {
-  const el = $('#typingText');
-  if (!el) return;
-
-  const phrases = [
-    'Professional Freelance Makeup Artist',
-    'Bridal & Beauty Specialist',
-    'Transforming Faces, Creating Memories',
-    'HD Makeup | Hair Styling | Saree Draping',
-  ];
-
-  let phraseIdx = 0;
-  let charIdx   = 0;
-  let deleting  = false;
-  let pauseTick = 0;
-  const PAUSE   = 60; // ticks to pause at full phrase
-
-  function tick() {
-    const phrase = phrases[phraseIdx];
-
-    if (!deleting) {
-      charIdx++;
-      el.textContent = phrase.slice(0, charIdx);
-      if (charIdx === phrase.length) {
-        if (pauseTick < PAUSE) { pauseTick++; }
-        else { deleting = true; pauseTick = 0; }
-        setTimeout(tick, 80);
-      } else {
-        setTimeout(tick, 65);
-      }
-    } else {
-      charIdx--;
-      el.textContent = phrase.slice(0, charIdx);
-      if (charIdx === 0) {
-        deleting   = false;
-        phraseIdx  = (phraseIdx + 1) % phrases.length;
-        setTimeout(tick, 400);
-      } else {
-        setTimeout(tick, 35);
-      }
-    }
-  }
-
-  // Start after preloader
-  setTimeout(tick, 1200);
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   6. SCROLL REVEAL ANIMATIONS (IntersectionObserver)
+   5. SCROLL REVEAL ANIMATIONS
    ═══════════════════════════════════════════════════════════════ */
 (function initReveal() {
   const revealEls = $$('.reveal-up, .reveal-left, .reveal-right');
   if (!revealEls.length) return;
+
+  // Old browser or animations switched off → just show everything
+  if (!('IntersectionObserver' in window) || prefersReducedMotion) {
+    revealEls.forEach(el => el.classList.add('in'));
+    return;
+  }
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -206,24 +191,24 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
         observer.unobserve(entry.target);
       }
     });
-  }, {
-    threshold:  0.12,
-    rootMargin: '0px 0px -60px 0px',
-  });
+  }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
 
   revealEls.forEach(el => observer.observe(el));
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   7. ANIMATED COUNTERS
+   6. ANIMATED COUNTERS  (the real number is in the HTML, so it is
+      still correct if JavaScript or animation is unavailable)
    ═══════════════════════════════════════════════════════════════ */
 (function initCounters() {
   const counters = $$('.counter-num');
-  if (!counters.length) return;
+  if (!counters.length || prefersReducedMotion || !('IntersectionObserver' in window)) return;
 
   const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
-  const DURATION = 2000; // ms
+  const DURATION = 1800;
+
+  counters.forEach(el => { el.textContent = '0'; });
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -235,13 +220,10 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
       const start  = performance.now();
 
       const step = (now) => {
-        const elapsed  = now - start;
-        const progress = Math.min(elapsed / DURATION, 1);
-        const value    = Math.round(easeOutQuart(progress) * target);
-        el.textContent = value.toLocaleString();
+        const progress = Math.min((now - start) / DURATION, 1);
+        el.textContent = Math.round(easeOutQuart(progress) * target).toLocaleString('en-IN');
         if (progress < 1) requestAnimationFrame(step);
       };
-
       requestAnimationFrame(step);
     });
   }, { threshold: 0.4 });
@@ -251,343 +233,344 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
 
 /* ═══════════════════════════════════════════════════════════════
-   8. HERO PARALLAX ON SCROLL
-   ═══════════════════════════════════════════════════════════════ */
-(function initParallax() {
-  const heroBg = $('.hero-bg');
-  if (!heroBg) return;
-
-  // Only enable on non-reduced-motion devices with decent viewport
-  const mq = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 820px)');
-  if (!mq.matches) return;
-
-  let ticking = false;
-
-  window.addEventListener('scroll', () => {
-    if (ticking) return;
-    requestAnimationFrame(() => {
-      const y = window.scrollY;
-      heroBg.style.transform = `translateY(${y * 0.28}px)`;
-      ticking = false;
-    });
-    ticking = true;
-  }, { passive: true });
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   9. GALLERY — FILTER + LIGHTBOX
+   7. GALLERY — FILTER + LIGHTBOX
    ═══════════════════════════════════════════════════════════════ */
 (function initGallery() {
+  const grid       = $('#galleryGrid');
+  if (!grid) return;
+
   const filterBtns = $$('.filter-btn');
-  const items      = $$('.gallery-item');
-  const lightbox   = $('#lightbox');
-  const lbContent  = $('#lightboxContent');
-  const lbClose    = $('#lightboxClose');
-  const lbPrev     = $('#lightboxPrev');
-  const lbNext     = $('#lightboxNext');
+  const items      = $$('.gallery-item', grid);
+  const status     = $('#galleryStatus');
+
+  const lightbox = $('#lightbox');
+  const lbImg    = $('#lightboxImg');
+  const lbCap    = $('#lightboxCaption');
+  const lbCount  = $('#lightboxCount');
+  const lbClose  = $('#lightboxClose');
+  const lbPrev   = $('#lightboxPrev');
+  const lbNext   = $('#lightboxNext');
+
+  const visibleItems = () => items.filter(item => !item.hidden);
 
   /* ── Filter ── */
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       filterBtns.forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-selected', 'false');
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
       });
-      btn.classList.add('active');
-      btn.setAttribute('aria-selected', 'true');
 
       const filter = btn.dataset.filter;
+      let shown = 0;
 
       items.forEach(item => {
         const match = filter === 'all' || item.dataset.category === filter;
-        item.classList.toggle('hide', !match);
+        item.hidden = !match;          // hidden items leave the layout AND the tab order
+        item.classList.remove('pop');
+        if (match) {
+          void item.offsetWidth;       // restart the fade-in
+          item.style.animationDelay = `${shown * 50}ms`;
+          item.classList.add('pop');
+          shown++;
+        }
       });
+
+      if (status) status.textContent = `Showing ${shown} ${shown === 1 ? 'photo' : 'photos'}`;
     });
   });
 
-  /* ── Lightbox data ── */
-  // Build a label array from gallery items for lightbox display
-  const galleryLabels = items.map(item => {
-    const btn = item.querySelector('.gallery-zoom');
-    return btn ? btn.getAttribute('aria-label').replace('View ', '').replace(' fullscreen', '') : 'Makeup Look';
-  });
+  /* ── Lightbox with 3D tilt view ── */
+  if (!lightbox || !lbImg) return;
 
-  let currentIndex = 0;
-  let visibleItems = [];
+  const lbStage = $('#lbStage');
+  const lbCard  = $('#lbCard');
+  const lbHint  = $('#lightboxHint');
+  const lb3d    = $('#lightbox3d');
+  const canHover = window.matchMedia('(hover: hover)').matches;
+  const MAX_TILT = 12;                       // degrees of tilt toward the pointer
 
-  function getVisibleItems() {
-    return items.filter(item => !item.classList.contains('hide'));
+  let list = [];
+  let index = 0;
+  let opener = null;
+  let is3d = !prefersReducedMotion;          // 3D is ON by default (off if the visitor asked for less motion)
+  let pressed = false;                       // finger / pen currently dragging
+  let raf = 0;
+  let lastPoint = null;
+
+  /* --- 3D helpers --- */
+  function resetTilt() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    lbCard.classList.remove('tracking');
+    lbCard.style.transform = '';
+    ['--sx', '--sy', '--gx', '--gy'].forEach(p => lbCard.style.removeProperty(p));
   }
 
-  function openLightbox(index) {
-    visibleItems = getVisibleItems();
-    currentIndex = index;
-    renderLightboxContent();
-    lightbox.removeAttribute('hidden');
+  function applyTilt() {
+    raf = 0;
+    if (!lastPoint) return;
+    // Measure the (un-rotated) stage, so the numbers stay stable while the card is tilted
+    const r = lbStage.getBoundingClientRect();
+    const clamp = v => Math.max(-0.7, Math.min(0.7, v));
+    const px = clamp((lastPoint.x - r.left) / r.width  - 0.5);
+    const py = clamp((lastPoint.y - r.top)  / r.height - 0.5);
+    const ry =  px * MAX_TILT * 2;
+    const rx = -py * MAX_TILT * 2;
+
+    lbCard.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1.03)`;
+    lbCard.style.setProperty('--sx', `${(-ry * 1.6).toFixed(1)}px`);       // shadow slides opposite the tilt
+    lbCard.style.setProperty('--sy', `${(18 + rx * 1.6).toFixed(1)}px`);
+    lbCard.style.setProperty('--gx', `${((px + 0.5) * 100).toFixed(1)}%`);  // glare follows the pointer
+    lbCard.style.setProperty('--gy', `${((py + 0.5) * 100).toFixed(1)}%`);
+  }
+
+  function onPointerMove(e) {
+    if (!is3d) return;
+    if (e.pointerType !== 'mouse' && !pressed) return;   // mouse: hover; touch/pen: drag
+    lastPoint = { x: e.clientX, y: e.clientY };
+    lbCard.classList.add('tracking');
+    lbHint.classList.add('gone');
+    if (!raf) raf = requestAnimationFrame(applyTilt);
+  }
+
+  function updateHint() {
+    lbHint.textContent = is3d ? (canHover ? 'Move your mouse over the photo for 3D view' : 'Drag the photo to tilt it in 3D') : '';
+    lbHint.classList.remove('gone');
+  }
+
+  function set3d(on) {
+    is3d = on;
+    lightbox.classList.toggle('is-3d', on);
+    lb3d.setAttribute('aria-pressed', String(on));
+    resetTilt();
+    updateHint();
+  }
+
+  function playFlip(cls) {
+    if (prefersReducedMotion) return;
+    lbCard.classList.remove('flip-in', 'flip-next', 'flip-prev');
+    void lbCard.offsetWidth;                  // restart the animation
+    lbCard.classList.add(cls);
+  }
+
+  // Mouse: tilt on hover. Finger / pen: tilt while dragging the photo.
+  lbStage.addEventListener('pointermove', onPointerMove);
+  lbStage.addEventListener('pointerdown', e => {
+    if (!is3d || e.pointerType === 'mouse') return;
+    pressed = true;
+    try { lbStage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    onPointerMove(e);
+  });
+  const endPress = () => { pressed = false; resetTilt(); };
+  lbStage.addEventListener('pointerup', endPress);
+  lbStage.addEventListener('pointercancel', endPress);
+  lbStage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') resetTilt(); });
+
+  lb3d.hidden = prefersReducedMotion;         // no 3D button if the visitor turned animations off
+  lightbox.classList.toggle('is-3d', is3d);
+  lb3d.addEventListener('click', () => set3d(!is3d));
+
+  /* --- Viewer logic --- */
+  function render() {
+    const item = list[index];
+    if (!item) return;
+    const img = $('img', item);
+    const cap = $('.gallery-caption', item);
+
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt;
+    lbCap.textContent   = cap ? cap.textContent : '';
+    lbCount.textContent = `${index + 1} / ${list.length}`;
+
+    const single = list.length < 2;
+    lbPrev.hidden = single;
+    lbNext.hidden = single;
+
+    // quietly preload the neighbours so swiping feels instant
+    [-1, 1].forEach(d => {
+      const n = list[(index + d + list.length) % list.length];
+      const nImg = n && $('img', n);
+      if (nImg) new Image().src = nImg.currentSrc || nImg.src;
+    });
+  }
+
+  function open(item) {
+    list   = visibleItems();
+    index  = Math.max(0, list.indexOf(item));
+    opener = $('.gallery-open', item);
+    resetTilt();
+    updateHint();
+    render();
+    lightbox.hidden = false;
+    playFlip('flip-in');
     document.body.style.overflow = 'hidden';
     lbClose.focus();
   }
 
-  function closeLightbox() {
-    lightbox.setAttribute('hidden', '');
+  function close() {
+    lightbox.hidden = true;
     document.body.style.overflow = '';
+    pressed = false;
+    resetTilt();
+    lbImg.removeAttribute('src');
+    if (opener) opener.focus();
   }
 
-  function renderLightboxContent() {
-    const item      = visibleItems[currentIndex];
-    const ph        = item ? item.querySelector('.gallery-placeholder') : null;
-    const labelSpan = ph ? ph.querySelector('span') : null;
-    const label     = labelSpan ? labelSpan.textContent : 'Makeup Look';
-
-    // If user has replaced placeholder with actual <img>, clone it
-    const img = item ? item.querySelector('img') : null;
-
-    lbContent.innerHTML = '';
-
-    if (img) {
-      const clone = img.cloneNode();
-      clone.style.cssText = 'max-width:80vw;max-height:80vh;object-fit:contain;border-radius:14px;';
-      lbContent.appendChild(clone);
-    } else {
-      // Show a styled placeholder in lightbox
-      const wrap = document.createElement('div');
-      wrap.className = 'lightbox-placeholder-wrap';
-      wrap.innerHTML = `
-        <svg viewBox="0 0 80 80" width="60" height="60" style="margin:0 auto 0.5rem">
-          <ellipse cx="40" cy="28" rx="18" ry="20" fill="rgba(201,149,108,0.3)" stroke="rgba(201,149,108,0.7)" stroke-width="1"/>
-          <ellipse cx="40" cy="68" rx="30" ry="24" fill="rgba(201,149,108,0.2)" stroke="rgba(201,149,108,0.5)" stroke-width="1"/>
-        </svg>
-        <p style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:#211a12;font-style:italic">${label}</p>
-        <p style="font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:rgba(33,26,18,0.5);margin-top:0.3rem">Replace with your photo</p>`;
-      lbContent.appendChild(wrap);
-    }
+  function go(dir) {
+    if (list.length < 2) return;
+    index = (index + dir + list.length) % list.length;
+    resetTilt();
+    render();
+    playFlip(dir > 0 ? 'flip-next' : 'flip-prev');
   }
 
-  function navigate(dir) {
-    visibleItems = getVisibleItems();
-    currentIndex = (currentIndex + dir + visibleItems.length) % visibleItems.length;
-    renderLightboxContent();
-  }
-
-  // Attach zoom button listeners
-  items.forEach((item, i) => {
-    const btn = item.querySelector('.gallery-zoom');
-    if (btn) {
-      btn.addEventListener('click', () => {
-        visibleItems = getVisibleItems();
-        const visibleIndex = visibleItems.indexOf(item);
-        openLightbox(visibleIndex >= 0 ? visibleIndex : 0);
-      });
-    }
+  // The whole photo is the button — big, easy tap target on phones
+  items.forEach(item => {
+    const btn = $('.gallery-open', item);
+    if (btn) btn.addEventListener('click', () => open(item));
   });
 
-  if (lbClose) lbClose.addEventListener('click', closeLightbox);
-  if (lbPrev)  lbPrev.addEventListener('click', () => navigate(-1));
-  if (lbNext)  lbNext.addEventListener('click', () => navigate(1));
+  lbClose.addEventListener('click', close);
+  lbPrev.addEventListener('click', () => go(-1));
+  lbNext.addEventListener('click', () => go(1));
 
-  // Close on backdrop click
-  lightbox && lightbox.addEventListener('click', e => {
-    if (e.target === lightbox) closeLightbox();
-  });
+  // Tap the dark area around the photo to close
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) close(); });
 
-  // Keyboard navigation
+  // Keyboard: Esc, arrows, and keep Tab inside the viewer
   document.addEventListener('keydown', e => {
-    if (!lightbox || lightbox.hasAttribute('hidden')) return;
-    if (e.key === 'Escape')      closeLightbox();
-    if (e.key === 'ArrowLeft')   navigate(-1);
-    if (e.key === 'ArrowRight')  navigate(1);
+    if (lightbox.hidden) return;
+    if (e.key === 'Escape')     { close(); return; }
+    if (e.key === 'ArrowLeft')  { go(-1); return; }
+    if (e.key === 'ArrowRight') { go(1);  return; }
+    if (e.key === 'Tab') {
+      const focusables = [lbClose, lb3d, lbPrev, lbNext].filter(b => !b.hidden);
+      const first = focusables[0];
+      const last  = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
-})();
 
-
-/* ═══════════════════════════════════════════════════════════════
-   10. TESTIMONIALS AUTO-SLIDER
-   ═══════════════════════════════════════════════════════════════ */
-(function initTestimonials() {
-  const track    = $('#testimonialsTrack');
-  const prevBtn  = $('#sliderPrev');
-  const nextBtn  = $('#sliderNext');
-  const dotsWrap = $('#sliderDots');
-
-  if (!track) return;
-
-  const cards     = $$('.testimonial-card', track);
-  const total     = cards.length;
-  let current     = 0;
-  let autoTimer   = null;
-  let cardsPerView = 3;
-
-  // Determine cards per view based on viewport
-  const updateCardsPerView = () => {
-    if (window.innerWidth <= 560)  cardsPerView = 1;
-    else if (window.innerWidth <= 820) cardsPerView = 2;
-    else cardsPerView = 3;
-    goTo(current); // re-render
-  };
-
-  // Create dots
-  const numDots = Math.ceil(total / cardsPerView);
-  const buildDots = () => {
-    dotsWrap.innerHTML = '';
-    for (let i = 0; i < Math.ceil(total / cardsPerView); i++) {
-      const dot = document.createElement('button');
-      dot.className = 'dot' + (i === 0 ? ' active' : '');
-      dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
-      dot.setAttribute('role', 'listitem');
-      dot.addEventListener('click', () => goTo(i));
-      dotsWrap.appendChild(dot);
-    }
-  };
-
-  buildDots();
-
-  function goTo(index) {
-    const maxIndex   = Math.max(0, Math.ceil(total / cardsPerView) - 1);
-    current          = Math.max(0, Math.min(index, maxIndex));
-
-    // Calculate offset
-    const cardWidth  = cards[0] ? cards[0].offsetWidth : 0;
-    const gapSize    = 24; // 1.5rem gap in CSS
-    const offset     = current * (cardWidth + gapSize) * cardsPerView;
-    track.style.transform = `translateX(-${offset}px)`;
-
-    // Update dots
-    $$('.dot', dotsWrap).forEach((dot, i) => dot.classList.toggle('active', i === current));
-  }
-
-  function next() { goTo(current + 1 < Math.ceil(total / cardsPerView) ? current + 1 : 0); }
-  function prev() { goTo(current - 1 >= 0 ? current - 1 : Math.ceil(total / cardsPerView) - 1); }
-
-  if (nextBtn) nextBtn.addEventListener('click', () => { clearAutoplay(); next(); startAutoplay(); });
-  if (prevBtn) prevBtn.addEventListener('click', () => { clearAutoplay(); prev(); startAutoplay(); });
-
-  // Touch / swipe support
-  let touchStartX = 0;
-  track.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
-  track.addEventListener('touchend',   e => {
-    const dx = touchStartX - e.changedTouches[0].clientX;
-    if (Math.abs(dx) > 40) {
-      clearAutoplay();
-      dx > 0 ? next() : prev();
-      startAutoplay();
-    }
+  // Swipe left / right to change photo. (While 3D is on, dragging ON the photo tilts it instead,
+  // so swipe from the dark area around it — or use the arrows.)
+  let touchX = null;
+  lightbox.addEventListener('touchstart', e => {
+    touchX = (is3d && e.target.closest('.lb-stage')) ? null : e.touches[0].clientX;
   }, { passive: true });
-
-  function startAutoplay() {
-    autoTimer = setInterval(next, 5000);
-  }
-  function clearAutoplay() {
-    clearInterval(autoTimer);
-  }
-
-  // Pause on hover
-  track.addEventListener('mouseenter', clearAutoplay);
-  track.addEventListener('mouseleave', startAutoplay);
-
-  // Respond to resize
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      buildDots();
-      updateCardsPerView();
-    }, 200);
-  });
-
-  startAutoplay();
-  updateCardsPerView();
+  lightbox.addEventListener('touchend', e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   11. CONTACT FORM VALIDATION
+   8. BOOKING FORM → opens WhatsApp with the details filled in
    ═══════════════════════════════════════════════════════════════ */
-(function initContactForm() {
-  const form       = $('#contactForm');
+(function initBookingForm() {
+  const form = $('#bookingForm');
   if (!form) return;
 
-  const fields = {
-    name:    { el: $('#name'),    err: $('#nameError'),    validate: v => v.trim().length >= 2   ? '' : 'Please enter your full name.' },
-    phone:   { el: $('#phone'),   err: $('#phoneError'),   validate: v => /^[\d\s\+\-\(\)]{7,}$/.test(v.trim()) ? '' : 'Please enter a valid phone number.' },
-    email:   { el: $('#email'),   err: $('#emailError'),   validate: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : 'Please enter a valid email address.' },
-    message: { el: $('#message'), err: $('#messageError'), validate: v => v.trim().length >= 10  ? '' : 'Please enter a message (at least 10 characters).' },
+  const nameEl    = $('#bk-name');
+  const phoneEl   = $('#bk-phone');
+  const serviceEl = $('#bk-service');
+  const dateEl    = $('#bk-date');
+  const notesEl   = $('#bk-notes');
+  const status    = $('#bookingStatus');
+
+  // Don't allow dates in the past (uses the visitor's own local date)
+  const pad = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  dateEl.min = todayStr;
+
+  // Normalise an Indian mobile number: accepts 98765 43210, +91 98765 43210, 098765 43210
+  const cleanPhone = v => {
+    let d = v.replace(/\D/g, '');
+    if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+    if (d.length === 11 && d.startsWith('0'))  d = d.slice(1);
+    return d;
   };
 
-  const successMsg = $('#formSuccess');
+  const rules = {
+    name:  { el: nameEl,  err: $('#bk-name-err'),  check: v => v.trim().length >= 2 ? '' : 'Please enter your name.' },
+    phone: { el: phoneEl, err: $('#bk-phone-err'), check: v => /^[6-9]\d{9}$/.test(cleanPhone(v)) ? '' : 'Please enter a valid 10-digit mobile number.' },
+    date:  { el: dateEl,  err: $('#bk-date-err'),  check: v => (!v || v >= todayStr) ? '' : 'Please choose today or a future date.' },
+  };
 
-  // Live validation on blur
-  Object.values(fields).forEach(({ el, err, validate }) => {
-    if (!el) return;
-    el.addEventListener('blur', () => {
-      const msg = validate(el.value);
-      err.textContent = msg;
-      el.classList.toggle('error', msg !== '');
-    });
-    el.addEventListener('input', () => {
-      if (el.classList.contains('error')) {
-        const msg = validate(el.value);
-        err.textContent = msg;
-        el.classList.toggle('error', msg !== '');
-      }
+  const validateOne = ({ el, err, check }) => {
+    const msg = check(el.value);
+    err.textContent = msg;
+    el.classList.toggle('error', msg !== '');
+    el.setAttribute('aria-invalid', String(msg !== ''));
+    return msg === '';
+  };
+
+  Object.values(rules).forEach(rule => {
+    rule.el.addEventListener('blur', () => validateOne(rule));
+    rule.el.addEventListener('input', () => { if (rule.el.classList.contains('error')) validateOne(rule); });
+  });
+
+  // "Book this" buttons on the service cards pre-select that service
+  $$('.service-book').forEach(link => {
+    link.addEventListener('click', () => {
+      if (link.dataset.service) serviceEl.value = link.dataset.service;
     });
   });
+
+  const formatDate = v => {
+    const d = new Date(`${v}T00:00:00`);
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
 
   form.addEventListener('submit', e => {
     e.preventDefault();
-    let valid = true;
 
-    Object.values(fields).forEach(({ el, err, validate }) => {
-      if (!el) return;
-      const msg = validate(el.value);
-      err.textContent = msg;
-      el.classList.toggle('error', msg !== '');
-      if (msg) valid = false;
-    });
-
-    if (valid) {
-      // Show success message (replace with real submission logic if needed)
-      successMsg.removeAttribute('hidden');
-      form.reset();
-      Object.values(fields).forEach(({ el }) => el && el.classList.remove('error'));
-      setTimeout(() => successMsg.setAttribute('hidden', ''), 6000);
+    const allValid = Object.values(rules).map(validateOne).every(Boolean);
+    if (!allValid) {
+      const firstBad = Object.values(rules).find(r => r.el.classList.contains('error'));
+      if (firstBad) firstBad.el.focus();
+      return;
     }
+
+    const lines = [
+      `Hi ${BRAND_NAME}! I'd like to book an appointment.`,
+      '',
+      `Name: ${nameEl.value.trim()}`,
+      `Phone: ${cleanPhone(phoneEl.value)}`,
+    ];
+    const serviceText = serviceEl.value ? serviceEl.selectedOptions[0].text : '';
+    if (serviceText)         lines.push(`Service: ${serviceText}`);
+    if (dateEl.value)        lines.push(`Preferred date: ${formatDate(dateEl.value)}`);
+    if (notesEl.value.trim()) lines.push(`Message: ${notesEl.value.trim()}`);
+
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+
+    const win = window.open(url, '_blank');
+    if (win) { try { win.opener = null; } catch (_) { /* ignore */ } }
+    else     { window.location.href = url; }   // pop-up blocked → open in this tab instead
+
+    // Friendly confirmation + manual fallback link
+    status.textContent = '';
+    status.append('✦ Opening WhatsApp… If it didn\u2019t open, ');
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'tap here';
+    status.append(a, '.');
+    status.hidden = false;
   });
 })();
 
 
 /* ═══════════════════════════════════════════════════════════════
-   12. BACK TO TOP BUTTON
-   ═══════════════════════════════════════════════════════════════ */
-(function initBackToTop() {
-  const btn = $('#backToTop');
-  if (!btn) return;
-
-  btn.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   13. SMOOTH SCROLL FOR ANCHOR LINKS
-   ═══════════════════════════════════════════════════════════════ */
-(function initSmoothScroll() {
-  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', e => {
-      const target = document.querySelector(anchor.getAttribute('href'));
-      if (!target) return;
-      e.preventDefault();
-      const offset = 80; // navbar height compensation
-      const top = target.getBoundingClientRect().top + window.scrollY - offset;
-      window.scrollTo({ top, behavior: 'smooth' });
-    });
-  });
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   14. FOOTER YEAR
+   9. FOOTER YEAR
    ═══════════════════════════════════════════════════════════════ */
 (function setYear() {
   const el = $('#year');
@@ -596,128 +579,20 @@ const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
 
 /* ═══════════════════════════════════════════════════════════════
-   15. LAZY IMAGE LOADING (native + observer fallback)
-   ═══════════════════════════════════════════════════════════════ */
-(function initLazyImages() {
-  // When you add real <img> tags with data-src, this will handle them
-  const lazyImgs = $$('img[data-src]');
-  if (!lazyImgs.length) return;
-
-  if ('loading' in HTMLImageElement.prototype) {
-    // Native lazy loading
-    lazyImgs.forEach(img => {
-      img.src     = img.dataset.src;
-      img.loading = 'lazy';
-    });
-  } else {
-    // IntersectionObserver fallback
-    const obs = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const img  = entry.target;
-          img.src    = img.dataset.src;
-          img.removeAttribute('data-src');
-          observer.unobserve(img);
-        }
-      });
-    }, { rootMargin: '200px' });
-
-    lazyImgs.forEach(img => obs.observe(img));
-  }
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   16. NAVBAR BACKGROUND GRADIENT ANIMATION
-       (subtle animated gradient on the hero section)
-   ═══════════════════════════════════════════════════════════════ */
-(function initGradientShift() {
-  const hero = $('.hero');
-  if (!hero) return;
-
-  let tick = 0;
-  const speed = 0.004;
-
-  function loop() {
-    tick += speed;
-    // Very subtle hue shift on the floating gold elements
-    const hue  = Math.sin(tick) * 8;
-    const elems = $$('.float-circle-1, .float-circle-2, .float-diamond', hero);
-    elems.forEach(el => {
-      el.style.filter = `hue-rotate(${hue}deg) brightness(${1 + Math.sin(tick * 0.7) * 0.08})`;
-    });
-    requestAnimationFrame(loop);
-  }
-
-  requestAnimationFrame(loop);
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   17. SERVICE CARD 3D TILT EFFECT (subtle)
+   10. SERVICE CARD 3D TILT (mouse devices only)
    ═══════════════════════════════════════════════════════════════ */
 (function init3DTilt() {
   const cards = $$('.service-card');
   if (!cards.length) return;
-
-  // Disable on touch devices and reduced motion
   if (window.matchMedia('(hover: none), (prefers-reduced-motion: reduce)').matches) return;
 
   cards.forEach(card => {
     card.addEventListener('mousemove', e => {
-      const rect   = card.getBoundingClientRect();
-      const cx     = rect.left + rect.width  / 2;
-      const cy     = rect.top  + rect.height / 2;
-      const dx     = (e.clientX - cx) / (rect.width  / 2);
-      const dy     = (e.clientY - cy) / (rect.height / 2);
-      const rotX   = -dy * 6;
-      const rotY   =  dx * 6;
-      card.style.transform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-6px)`;
+      const rect = card.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width  / 2)) / (rect.width  / 2);
+      const dy = (e.clientY - (rect.top  + rect.height / 2)) / (rect.height / 2);
+      card.style.transform = `perspective(900px) rotateX(${-dy * 6}deg) rotateY(${dx * 6}deg) translateY(-6px)`;
     });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
-    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
   });
-})();
-
-
-/* ═══════════════════════════════════════════════════════════════
-   18. GALLERY ITEM — STAGGERED REVEAL ON FILTER CHANGE
-   ═══════════════════════════════════════════════════════════════ */
-(function initGalleryReveal() {
-  // Re-trigger reveal when filter buttons are clicked (re-animate visible items)
-  const filterBtns = $$('.filter-btn');
-  const items      = $$('.gallery-item');
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const filter = btn.dataset.filter;
-      let delay    = 0;
-
-      items.forEach(item => {
-        const match = filter === 'all' || item.dataset.category === filter;
-        if (match) {
-          // Brief pop-in animation
-          item.style.animation = 'none';
-          void item.offsetWidth; // reflow
-          item.style.animation = `revealPop 0.45s ${delay}ms both cubic-bezier(0.16,1,0.3,1)`;
-          delay += 60;
-        }
-      });
-    });
-  });
-
-  // Define the keyframe once via JS
-  if (!document.getElementById('revealPopKF')) {
-    const style = document.createElement('style');
-    style.id = 'revealPopKF';
-    style.textContent = `
-      @keyframes revealPop {
-        from { opacity: 0; transform: scale(0.93) translateY(12px); }
-        to   { opacity: 1; transform: scale(1) translateY(0); }
-      }
-    `;
-    document.head.appendChild(style);
-  }
 })();

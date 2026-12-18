@@ -1,51 +1,53 @@
 # ═══════════════════════════════════════════════════════════════
-# Velvet Touch By Thalir — .htaccess
-# Apache: performance + security + SEO
+# Thalir Shades Beauty Parlour — .htaccess
+# Only used on Apache / cPanel hosting. GitHub Pages and Netlify ignore this file
+# (they already provide HTTPS and compression automatically).
 # ═══════════════════════════════════════════════════════════════
 
 Options -Indexes
 ServerSignature Off
 
-# ─── HTTPS Redirect ─────────────────────────────────────────────
-RewriteEngine On
-RewriteCond %{HTTPS} off
-RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# ─── Force HTTPS and drop "www." ────────────────────────────────
+<IfModule mod_rewrite.c>
+  RewriteEngine On
 
-# ─── www → non-www ──────────────────────────────────────────────
-RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+</IfModule>
 
 # ─── GZIP Compression ───────────────────────────────────────────
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css text/javascript
-  AddOutputFilterByType DEFLATE application/javascript application/json
-  AddOutputFilterByType DEFLATE image/svg+xml font/woff font/woff2
+  AddOutputFilterByType DEFLATE application/javascript application/json application/manifest+json
+  AddOutputFilterByType DEFLATE image/svg+xml
 </IfModule>
 
 # ─── Browser Caching ────────────────────────────────────────────
+# Kept moderate on purpose: when you edit CSS/JS or swap a photo, visitors see the change
+# within days (also bump the ?v= number in index.html when you edit CSS/JS).
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType text/html              "access plus 1 hour"
-  ExpiresByType text/css               "access plus 1 year"
-  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/css               "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+  ExpiresByType text/javascript        "access plus 1 week"
   ExpiresByType image/svg+xml          "access plus 1 month"
-  ExpiresByType image/jpeg             "access plus 1 year"
-  ExpiresByType image/webp             "access plus 1 year"
-  ExpiresByType image/png              "access plus 1 year"
-  ExpiresByType font/woff2             "access plus 1 year"
+  ExpiresByType image/jpeg             "access plus 1 month"
+  ExpiresByType image/webp             "access plus 1 month"
+  ExpiresByType image/png              "access plus 1 month"
 </IfModule>
 
 # ─── Security Headers ───────────────────────────────────────────
 <IfModule mod_headers.c>
   Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set X-XSS-Protection "1; mode=block"
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
-  <FilesMatch "\.(css|js|woff2?|svg|jpe?g|webp|png)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
-  </FilesMatch>
 </IfModule>
 
-# ─── Custom 404 ─────────────────────────────────────────────────
-ErrorDocument 404 /index.html
+# ─── Real 404 page (so Google doesn't treat missing pages as the home page) ──
+ErrorDocument 404 /404.html

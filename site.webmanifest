@@ -1,0 +1,13 @@
+{
+  "name": "Thalir Shades Beauty Parlour",
+  "short_name": "Thalir Shades",
+  "description": "Bridal, party & engagement makeup, hair styling and saree draping in Dharmapuri.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f0c09",
+  "theme_color": "#0f0c09",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
